@@ -1,0 +1,31 @@
+name: rounds
+description: Offline shop visit log for field agents.
+publish_to: 'none'
+version: 0.1.0+1
+
+environment:
+  sdk: ^3.12.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+  image_picker: ^1.2.4
+  intl: ^0.20.3
+  path: ^1.9.1
+  sqflite: ^2.4.7
+  uuid: ^4.7.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+  sqflite_common_ffi: ^2.4.8
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/OFL.txt
+  fonts:
+    - family: DM
+      fonts:
+        - asset: assets/DM.ttf

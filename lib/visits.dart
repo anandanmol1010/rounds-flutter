@@ -1,5 +1,5 @@
 import 'dart:io';
-import 'dart:typed_data';
+import 'package:flutter/services.dart';
 
 import 'package:sqflite/sqflite.dart';
 import 'package:uuid/uuid.dart';
@@ -66,7 +66,6 @@ class Visits {
       (await db.query('visits', where: 'id=?', whereArgs: [id])).single;
 
   Future<void> accept(VisitRow visit) async {
-    await Future<void>.delayed(const Duration(milliseconds: 650));
     await db.insert('inbox', visit, conflictAlgorithm: ConflictAlgorithm.ignore);
   }
 
@@ -95,6 +94,9 @@ class Visits {
 }
 
 Future<bool> hasConnection() async {
+  if (Platform.isAndroid) {
+    return await const MethodChannel('rounds/network').invokeMethod<bool>('connected') ?? false;
+  }
   final interfaces = await NetworkInterface.list();
   return interfaces.any((i) => i.addresses.any((a) => !a.isLinkLocal && !a.isLoopback));
 }

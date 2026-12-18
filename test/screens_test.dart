@@ -32,7 +32,44 @@ class Demo extends Fake implements Visits {
   }
 }
 
+class RetryDemo extends Demo {
+  int attempts = 0;
+  @override
+  Future<void> sync(Sender send, {Future<void> Function()? onAck}) async {
+    attempts++;
+    try {
+      await send(rows.single);
+    } on Exception {
+      return;
+    }
+    await onAck?.call();
+  }
+
+  @override
+  Future<void> accept(VisitRow visit) async {
+    visit['synced'] = 1;
+  }
+}
+
 void main() {
+  testWidgets('a dropped connection during upload retries on the next timer tick', (tester) async {
+    final demo = RetryDemo();
+    await demo.save('Corner Shop', Outcome.order, '');
+    var online = true;
+    await tester.pumpWidget(Rounds(demo, connected: () async => online));
+    await tester.pump();
+    expect(demo.attempts, 1);
+    online = false;
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text('Pending'), findsOneWidget);
+    online = true;
+    await tester.pump(const Duration(seconds: 9));
+    await tester.pump(const Duration(seconds: 1));
+    expect(demo.attempts, 2);
+    expect(find.text('Synced'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+  });
+
   testWidgets('validate, log offline and see pending visit', (tester) async {
     tester.view.devicePixelRatio = 2;
     tester.view.physicalSize = const Size(780, 1688);

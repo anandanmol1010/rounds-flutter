@@ -123,7 +123,11 @@ class _TodayState extends State<Today> {
       if (!mounted) return;
       setState(() {});
       if (online && pending > 0) {
-        await widget.visits.sync(widget.visits.accept, onAck: load);
+        await widget.visits.sync((visit) async {
+          await Future<void>.delayed(const Duration(milliseconds: 650));
+          if (!await widget.connected()) throw Exception('Connection lost');
+          await widget.visits.accept(visit);
+        }, onAck: load);
       }
     } catch (_) {
       failed = true;

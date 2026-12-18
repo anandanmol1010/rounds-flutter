@@ -2,6 +2,10 @@
 
 A two-screen Flutter visit log for field agents. Enter a shop name, pick an outcome and save. Notes and storefront photos are optional. The phone confirms the save as soon as SQLite commits.
 
+**[Watch the 20-second Android demo](https://raw.githubusercontent.com/anandanmol1010/rounds-flutter/main/docs/rounds.mp4)** · [MP4 file](docs/rounds.mp4)
+
+This time-lapse uses screen captures from a physical Android 13 phone. It shows an offline save, the same pending visit after a cold restart, and sync after Wi-Fi returns. The status bar and camera test are excluded for privacy.
+
 <p>
   <img src="docs/today.png" width="30%" alt="Today with a pending visit and two synced shops">
   <img src="docs/entry.png" width="30%" alt="Log visit with Follow up selected">
@@ -35,7 +39,7 @@ Pick the mobile target if prompted. No account, API key or server is needed. Use
 - [The form](lib/entry.dart) waits for the local write before closing. It keeps the input on a storage error. A photo is resized before saving. The list reads photo bytes only when opened.
 - [The storefront](lib/street.dart) is drawn in Flutter. DM Sans is bundled under the [OFL](assets/OFL.txt), so the UI needs no downloads.
 
-**Demo limits** — Synced means the local stub has a copy. It does not protect against losing the phone or clearing app data. A network interface is a proxy for connectivity and can include Wi-Fi without internet. Retry resumes when the app reopens. Unsaved drafts can be lost if the OS kills the app during capture.
+**Demo limits** — Synced means the local stub has a copy. It does not protect against losing the phone or clearing app data. Android checks for a validated network before the sync pass and again before accepting each visit. On iOS an active interface can include Wi-Fi without internet. Retry resumes when the app reopens. Unsaved drafts can be lost if the OS kills the app during capture.
 
 ## Check
 

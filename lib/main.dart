@@ -125,7 +125,8 @@ class _TodayState extends State<Today> {
       if (online && pending > 0) {
         await widget.visits.sync((visit) async {
           await Future<void>.delayed(const Duration(milliseconds: 650));
-          if (!await widget.connected()) throw Exception('Connection lost');
+          online = await widget.connected().catchError((_) => false);
+          if (!online) throw const ConnectionLost();
           await widget.visits.accept(visit);
         }, onAck: load);
       }
@@ -236,16 +237,21 @@ class _TodayState extends State<Today> {
                     children: [
                       const Icon(Icons.route_rounded, color: blue, size: 30),
                       const SizedBox(width: 7),
-                      const Text(
-                        'Rounds',
-                        style: TextStyle(
-                          fontSize: 23,
-                          letterSpacing: -1,
-                          fontWeight: FontWeight.w900,
-                          color: ink,
+                      const Expanded(
+                        child: FittedBox(
+                          alignment: Alignment.centerLeft,
+                          fit: BoxFit.scaleDown,
+                          child: Text(
+                            'Rounds',
+                            style: TextStyle(
+                              fontSize: 23,
+                              letterSpacing: -1,
+                              fontWeight: FontWeight.w900,
+                              color: ink,
+                            ),
+                          ),
                         ),
                       ),
-                      const Spacer(),
                       TextButton.icon(
                         onPressed: refresh,
                         icon: Icon(

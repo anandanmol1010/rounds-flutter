@@ -1,6 +1,6 @@
 import 'dart:io';
-import 'package:flutter/services.dart';
 
+import 'package:flutter/services.dart';
 import 'package:sqflite/sqflite.dart';
 import 'package:uuid/uuid.dart';
 
@@ -16,6 +16,11 @@ enum Outcome {
 
 typedef VisitRow = Map<String, Object?>;
 typedef Sender = Future<void> Function(VisitRow visit);
+
+/// A network-wide failure, as opposed to one rejected visit.
+class ConnectionLost implements Exception {
+  const ConnectionLost();
+}
 
 class Visits {
   Visits(this.db);
@@ -80,6 +85,9 @@ class Visits {
         final visit = await read(id);
         try {
           await send(visit).timeout(const Duration(seconds: 10));
+        } on ConnectionLost {
+          // The rest of the queue also needs a connection.
+          break;
         } on Exception {
           // Leave this row queued. One failed upload shouldn't block later visits.
           continue;

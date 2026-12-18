@@ -52,6 +52,21 @@ void main() {
     expect(sends, 1);
     expect((await store.today(date)).single['synced'], 1);
   });
+  test('network loss stops the batch and leaves all remaining visits queued', () async {
+    await store.save('North', Outcome.order, '');
+    await store.save('South', Outcome.followUp, 'Return tomorrow');
+    var attempts = 0;
+    await store.sync((_) async {
+      attempts++;
+      throw const ConnectionLost();
+    });
+    expect(attempts, 1);
+    expect(await store.pending(), 2);
+    await store.sync(store.accept);
+    expect(await store.pending(), 0);
+    expect(await store.db.query('inbox'), hasLength(2));
+  });
+
   test('lost acknowledgment, overlapping retries and duplicate delivery', () async {
     await store.save('First', Outcome.closed, '');
     await store.save('Second', Outcome.followUp, 'Call on Monday');

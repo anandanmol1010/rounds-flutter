@@ -9,6 +9,7 @@ import 'package:rounds/visits.dart';
 
 class Demo extends Fake implements Visits {
   final rows = <VisitRow>[];
+  bool storageFull = false;
   @override
   Future<int> pending() async => rows.where((v) => v['synced'] == 0).length;
   @override
@@ -21,6 +22,7 @@ class Demo extends Fake implements Visits {
     Uint8List? photo,
     DateTime? at,
   }) async {
+    if (storageFull) throw const FileSystemException('Disk full');
     rows.insert(0, {
       'shop': shop,
       'outcome': outcome.name,
@@ -52,6 +54,27 @@ class RetryDemo extends Demo {
 }
 
 void main() {
+  testWidgets('a failed local write preserves the form and can be retried', (tester) async {
+    final demo = Demo()..storageFull = true;
+    await tester.pumpWidget(Rounds(demo, connected: () async => false));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Log visit'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).first, 'Corner Shop');
+    await tester.tap(find.text('Order taken'));
+    await tester.tap(find.text('Save visit'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('wasn’t saved'), findsOneWidget);
+    expect(find.text('Corner Shop'), findsOneWidget);
+    expect(demo.rows, isEmpty);
+    demo.storageFull = false;
+    await tester.tap(find.text('Save visit'));
+    await tester.pumpAndSettle();
+    expect(demo.rows.single['shop'], 'Corner Shop');
+    expect(find.text('Pending'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+  });
+
   testWidgets('a dropped connection during upload retries on the next timer tick', (tester) async {
     final demo = RetryDemo();
     await demo.save('Corner Shop', Outcome.order, '');
@@ -62,6 +85,7 @@ void main() {
     online = false;
     await tester.pump(const Duration(seconds: 1));
     expect(find.text('Pending'), findsOneWidget);
+    expect(find.text('Offline'), findsOneWidget);
     online = true;
     await tester.pump(const Duration(seconds: 9));
     await tester.pump(const Duration(seconds: 1));

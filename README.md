@@ -1,57 +1,69 @@
 # Rounds
 
-A two-screen Flutter visit log for field agents. Enter a shop name, pick an outcome and save. Notes and storefront photos are optional. The phone confirms the save as soon as SQLite commits.
+A two-screen Flutter app for logging shop visits when mobile coverage is patchy. A successful save means the visit is on the phone. **Pending** and **Synced** tell the agent whether the local demo endpoint has accepted it.
 
-**[Watch the 20-second Android demo](https://raw.githubusercontent.com/anandanmol1010/rounds-flutter/main/docs/rounds.mp4)** · [MP4 file](docs/rounds.mp4)
-
-This time-lapse uses screen captures from a physical Android 13 phone. It shows an offline save, the same pending visit after a cold restart, and sync after Wi-Fi returns. The status bar and camera test are excluded for privacy.
+[Watch the Android walkthrough](#android-demo) · [Download the 20-second MP4](https://raw.githubusercontent.com/anandanmol1010/rounds-flutter/main/docs/rounds.mp4) · [Run locally](#run)
 
 <p>
-  <img src="docs/today.png" width="30%" alt="Today with a pending visit and two synced shops">
+  <img src="docs/today.png" width="30%" alt="Today with one pending visit and two synced shops">
   <img src="docs/entry.png" width="30%" alt="Log visit with Follow up selected">
   <img src="docs/empty.png" width="30%" alt="Empty log with a storefront illustration">
 </p>
 
-These are Flutter widget renders with fictional data. The app starts empty.
+The previews use fictional data. The app starts empty.
 
 ## Run
 
-Use Flutter 3.44.0 with Dart 3.12 and a running Android emulator or phone. The iOS target needs macOS and Xcode. From the project root run
+Use Flutter 3.44.0 with Dart 3.12 and a connected Android phone or running emulator. From the project root, run
 
 ```sh
 flutter run
 ```
 
-Pick the mobile target if prompted. No account, API key or server is needed. Use a camera-enabled device for photos.
+Choose the mobile device if prompted. No account, keys or backend setup required. For photos, use a camera-enabled device. The iOS target requires macOS and Xcode and hasn't been tested.
 
-## Try a dropped connection
+## Android demo
 
-1. Turn on airplane mode and turn off Wi-Fi. Pull down on Today to refresh. Look for **Offline**.
-2. Log a visit. The new row should say **Pending**. Try adding another.
-3. Close the app completely and reopen it while offline. Both visits should still be there.
-4. Reconnect. Tap the cloud status or wait up to ten seconds for the next check. Each visit changes to **Synced** after the local stub accepts it.
+On a physical Android 13 phone, I switched off Wi-Fi with mobile data already off, logged a visit, force-stopped Rounds and reopened it offline. The same visit was still pending. After Wi-Fi returned, it synced. I also saved a photo and checked that the attachment was still listed after a second restart.
+
+<details>
+<summary>Play the 20-second phone walkthrough here</summary>
+
+<img src="docs/demo.gif" width="300" alt="Offline save, cold restart with the visit still pending, then sync after Wi-Fi returns">
+
+</details>
+
+[Open the animated walkthrough directly](docs/demo.gif) · [MP4](docs/rounds.mp4)
+
+The time-lapse uses phone screen captures. It omits the status bar and camera test for privacy.
+
+## Try it
+
+1. Turn off Wi-Fi and mobile data. Pull down on Today and check for **Offline**.
+2. Tap **Log visit**, enter a shop and choose an outcome. Add a note or photo if you like. Save and check for **Pending**.
+3. Close the app completely and reopen it offline. Check that the visit is still there.
+4. Reconnect and tap the cloud status, or leave the app open for the next ten-second retry. Look for **Synced** on the same row.
 
 ## How it works
 
-- [Storage and sync](lib/visits.dart) use one SQLite row as both the visit and its queue entry. A UUID, timestamp, optional photo bytes and pending flag are written together. There is no second enqueue step that could be lost during a crash.
-- [Today](lib/main.dart) queries the current local calendar day, newest first. The pending count and retry pass include earlier days. The app checks at launch, on resume, after saving, on manual refresh and every ten seconds while active.
-- The fake endpoint writes to a separate SQLite inbox on the same phone. A unique ID makes repeated delivery safe if the app stops between acceptance and marking the visit synced. A failed send leaves the row pending and the loop continues. Only one pass runs at a time.
-- [The form](lib/entry.dart) waits for the local write before closing. It keeps the input on a storage error. A photo is resized before saving. The list reads photo bytes only when opened.
-- [The storefront](lib/street.dart) is drawn in Flutter. DM Sans is bundled under the [OFL](assets/OFL.txt), so the UI needs no downloads.
+- [The form](lib/entry.dart) waits for SQLite to commit before closing. A failed write keeps the form intact. Photo bytes are saved with the visit so the app doesn't depend on a temporary camera file.
+- [Storage and sync](lib/visits.dart) use the visit row as the queue entry. Its UUID, timestamp, contents and pending flag are written together. There is no separate enqueue step to lose during a crash.
+- [Today](lib/main.dart) shows the current local calendar day, newest first. The pending count and retries include earlier days. Sync runs on launch, resume, save, manual refresh and a ten-second timer while active.
+- The fake endpoint writes to a second SQLite table on the phone. A unique visit ID makes redelivery safe after a lost acknowledgment. A rejected visit stays pending while others proceed. Losing connectivity stops the batch until the next retry.
 
-**Demo limits** — Synced means the local stub has a copy. It does not protect against losing the phone or clearing app data. Android checks for a validated network before the sync pass and again before accepting each visit. On iOS an active interface can include Wi-Fi without internet. Retry resumes when the app reopens. Unsaved drafts can be lost if the OS kills the app during capture.
+**Limits.** The local inbox cannot recover data after device loss or app removal. Android checks for a validated network before and during sync. The iOS check uses an active network interface, which may lack internet access. Unsaved drafts can be lost if the OS kills the app during camera capture.
 
-## Check
+## Checks
 
 ```sh
 flutter analyze
 flutter test
 ```
 
-[Database tests](test/visits_test.dart) reopen a real SQLite file after failure, check the midnight boundary, retry a photo and simulate a lost acknowledgment. [The widget test](test/screens_test.dart) exercises form validation and the offline save flow. To refresh the previews run `flutter test --dart-define=PREVIEW=true test/screens_test.dart`.
+[SQLite tests](test/visits_test.dart) cover persistence across restart and midnight, photo bytes, connection loss, overlapping retries and duplicate delivery. [Widget tests](test/screens_test.dart) cover form validation, a failed local write, offline saves and automatic retry.
 
 ## What I’d change next
 
-Replace the inbox with an authenticated API that accepts the visit UUID as an idempotency key. Use the server response to decide when to mark a visit synced and schedule background retries with backoff. That would let an agent lock the phone after the last stop and still finish uploading.
+Replace the local inbox with an authenticated API that accepts the visit UUID as an idempotency key. Then schedule background retries with backoff so uploads can finish after the agent locks the phone.
 
-Built with Codex. The local-first approach follows Flutter’s [offline-first guidance](https://docs.flutter.dev/app-architecture/design-patterns/offline-first).
+Built with Codex. The [storefront](lib/street.dart) is drawn in Flutter and DM Sans is bundled under the [OFL](assets/OFL.txt).

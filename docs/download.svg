@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="282" height="50" viewBox="0 0 282 50" role="img" aria-label="Download Android APK v1.0.0">
+  <rect width="282" height="50" rx="14" fill="#2445D8"/>
+  <path d="M26 14v15m-6-6 6 6 6-6M16 30v5h20v-5" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="48" y="31" font-family="Arial,sans-serif" font-size="16" font-weight="bold" fill="white">Download Android APK</text>
+  <text x="230" y="30" font-family="Arial,sans-serif" font-size="13" fill="#fff">v1.0.0</text>
+</svg>

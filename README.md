@@ -2,7 +2,11 @@
 
 A two-screen Flutter app for logging shop visits when mobile coverage is patchy. A successful save means the visit is on the phone. **Pending** and **Synced** tell the agent whether the local demo endpoint has accepted it.
 
-[Watch the Android walkthrough](#android-demo) · [Download the 20-second MP4](https://raw.githubusercontent.com/anandanmol1010/rounds-flutter/main/docs/rounds.mp4) · [Run locally](#run)
+[![Download Rounds v1.0.0 for Android](docs/download.svg)](https://github.com/anandanmol1010/rounds-flutter/releases/download/v1.0.0/Rounds-v1.0.0.apk)
+
+[Release notes](https://github.com/anandanmol1010/rounds-flutter/releases/tag/v1.0.0) · [Watch the Android walkthrough](#android-demo) · [Download the 20-second MP4](https://github.com/anandanmol1010/rounds-flutter/releases/download/v1.0.0/Rounds-Demo.mp4) · [Run locally](#run)
+
+On Android, download and open the APK, then follow the installer prompts. The release has its own local storage, so visits from a development build won't appear in it.
 
 <p>
   <img src="docs/today.png" width="30%" alt="Today with one pending visit and two synced shops">
@@ -21,6 +25,8 @@ flutter run
 ```
 
 Choose the mobile device if prompted. No account, keys or backend setup required. For photos, use a camera-enabled device. The iOS target requires macOS and Xcode and hasn't been tested.
+
+For a signed Android release, set `ROUNDS_KEYSTORE` to your keystore path and `ROUNDS_STORE_PASSWORD` to the password shared by the store and the `rounds` key. Run `flutter build apk --release`. The signing key is kept outside this repository.
 
 ## Android demo
 

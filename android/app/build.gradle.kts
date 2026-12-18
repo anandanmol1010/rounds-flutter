@@ -4,6 +4,8 @@ plugins {
     id("dev.flutter.flutter-gradle-plugin")
 }
 
+val roundsKeystore = System.getenv("ROUNDS_KEYSTORE")
+
 android {
     namespace = "com.example.rounds"
     compileSdk = flutter.compileSdkVersion
@@ -15,21 +17,30 @@ android {
     }
 
     defaultConfig {
-        // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
-        applicationId = "com.example.rounds"
-        // You can update the following values to match your application needs.
-        // For more information, see: https://flutter.dev/to/review-gradle-config.
+        applicationId = "io.github.anandanmol1010.rounds"
         minSdk = flutter.minSdkVersion
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
         versionName = flutter.versionName
     }
 
+    signingConfigs {
+        if (roundsKeystore != null) {
+            create("rounds") {
+                storeFile = file(roundsKeystore)
+                storePassword = System.getenv("ROUNDS_STORE_PASSWORD")
+                keyAlias = "rounds"
+                keyPassword = storePassword
+            }
+        }
+    }
+
     buildTypes {
+        debug {
+            applicationIdSuffix = ".debug"
+        }
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.findByName("rounds")
         }
     }
 }
